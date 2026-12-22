@@ -7,11 +7,7 @@
 <title>BAZIVO - Online Shopping</title>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   font-family: Arial, sans-serif;
@@ -22,14 +18,11 @@ body {
 header {
   background: #ff7900;
   color: white;
-  padding: 18px;
+  padding: 20px;
   text-align: center;
 }
 
-header h1 {
-  font-size: 30px;
-  letter-spacing: 2px;
-}
+header h1 { font-size: 32px; letter-spacing: 2px; }
 
 nav {
   background: #fff3e8;
@@ -47,21 +40,19 @@ nav a {
 .hero {
   background: #fff0df;
   text-align: center;
-  padding: 55px 15px;
+  padding: 45px 15px;
 }
 
 .hero h2 {
   color: #ed7100;
-  font-size: 32px;
+  font-size: 30px;
   margin-bottom: 12px;
 }
 
-.hero p {
-  margin-bottom: 20px;
-}
+.hero p { margin-bottom: 20px; }
 
 .search {
-  padding: 12px;
+  padding: 13px;
   width: 85%;
   max-width: 450px;
   border: 1px solid #ddd;
@@ -98,19 +89,25 @@ nav a {
   font-weight: bold;
 }
 
-.product .emoji {
-  font-size: 48px;
-  margin-bottom: 12px;
+.product img {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  margin-bottom: 10px;
 }
 
-.product h3 {
-  margin: 10px 0;
+.emoji {
+  font-size: 55px;
+  margin: 15px;
 }
+
+.product h3 { margin: 10px 0; }
 
 .price {
   color: #ed7100;
   font-weight: bold;
-  margin: 10px;
+  margin: 12px;
+  font-size: 18px;
 }
 
 button {
@@ -120,6 +117,14 @@ button {
   padding: 11px 18px;
   border-radius: 7px;
   cursor: pointer;
+}
+
+button:hover { background: #dc6500; }
+
+.message {
+  text-align: center;
+  padding: 20px;
+  color: #666;
 }
 
 footer {
@@ -167,35 +172,7 @@ footer {
 <section class="section" id="products">
   <h2>Featured Products</h2>
   <div class="products" id="productList">
-
-    <div class="product">
-      <div class="emoji">📱</div>
-      <h3>Smartphone</h3>
-      <p class="price">₹9,999</p>
-      <button onclick="addCart()">Add to Cart</button>
-    </div>
-
-    <div class="product">
-      <div class="emoji">👕</div>
-      <h3>Casual T-Shirt</h3>
-      <p class="price">₹499</p>
-      <button onclick="addCart()">Add to Cart</button>
-    </div>
-
-    <div class="product">
-      <div class="emoji">👟</div>
-      <h3>Sports Shoes</h3>
-      <p class="price">₹1,499</p>
-      <button onclick="addCart()">Add to Cart</button>
-    </div>
-
-    <div class="product">
-      <div class="emoji">🎧</div>
-      <h3>Headphones</h3>
-      <p class="price">₹799</p>
-      <button onclick="addCart()">Add to Cart</button>
-    </div>
-
+    <p class="message">Loading products...</p>
   </div>
 </section>
 
@@ -210,8 +187,83 @@ footer {
   <p>© 2026 BAZIVO. All rights reserved.</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+const SUPABASE_URL = "https://lmpvykejtjyxkbgipsxr.supabase.co";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 let cart = 0;
+let allProducts = [];
+
+async function loadProducts() {
+  const list = document.getElementById("productList");
+
+  try {
+    const { data, error } = await db
+      .from("Products")
+      .select("*")
+      .eq("active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    allProducts = data || [];
+    displayProducts(allProducts);
+
+  } catch (error) {
+    list.innerHTML =
+      '<p class="message">Could not load products. Please check the Supabase table name and settings.</p>';
+    console.error(error);
+  }
+}
+
+function displayProducts(products) {
+  const list = document.getElementById("productList");
+
+  if (!products.length) {
+    list.innerHTML = '<p class="message">No products available yet.</p>';
+    return;
+  }
+
+  list.innerHTML = "";
+
+  products.forEach(product => {
+    const card = document.createElement("div");
+    card.className = "product";
+
+    if (product.image_url) {
+      const img = document.createElement("img");
+      img.src = product.image_url;
+      img.alt = product.name || "Product";
+      card.appendChild(img);
+    } else {
+      const emoji = document.createElement("div");
+      emoji.className = "emoji";
+      emoji.textContent = "🛍️";
+      card.appendChild(emoji);
+    }
+
+    const name = document.createElement("h3");
+    name.textContent = product.name || "Product";
+
+    const description = document.createElement("p");
+    description.textContent = product.description || "";
+
+    const price = document.createElement("p");
+    price.className = "price";
+    price.textContent = "₹" + Number(product.price || 0).toLocaleString("en-IN");
+
+    const button = document.createElement("button");
+    button.textContent = "Add to Cart";
+    button.onclick = addCart;
+
+    card.append(name, description, price, button);
+    list.appendChild(card);
+  });
+}
 
 function addCart() {
   cart++;
@@ -221,12 +273,16 @@ function addCart() {
 
 function searchProducts() {
   const query = document.getElementById("search").value.toLowerCase();
-  document.querySelectorAll(".product").forEach(product => {
-    product.style.display =
-      product.textContent.toLowerCase().includes(query)
-      ? "" : "none";
-  });
+
+  const filtered = allProducts.filter(product =>
+    (product.name || "").toLowerCase().includes(query) ||
+    (product.category || "").toLowerCase().includes(query)
+  );
+
+  displayProducts(filtered);
 }
+
+loadProducts();
 </script>
 
 </body>
